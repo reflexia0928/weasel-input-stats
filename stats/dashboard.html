@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小狼毫输入统计看板</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e5e9f2;
+      --text: #182032;
+      --text-muted: #64748b;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.12);
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --purple: #8b5cf6;
+      --danger: #ef4444;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      --heat-0: #ebedf0;
+      --heat-1: #bfdbfe;
+      --heat-2: #60a5fa;
+      --heat-3: #2563eb;
+      --heat-4: #1d4ed8;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-soft: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.16);
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --purple: #a78bfa;
+      --danger: #f87171;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      --heat-0: #273549;
+      --heat-1: #1e3a5f;
+      --heat-2: #1d4ed8;
+      --heat-3: #3b82f6;
+      --heat-4: #93c5fd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 20px 48px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 20px;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.28);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .badge.demo {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      opacity: 0.92;
+      color: #fff;
+    }
+
+    button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .empty-banner {
+      background: var(--surface);
+      border: 1px dashed var(--primary);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .empty-banner p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .empty-banner strong { color: var(--text); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .kpi-sub {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .delta-up { color: var(--accent); font-weight: 600; }
+    .delta-down { color: var(--danger); font-weight: 600; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .tabs button {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .tabs button:hover {
+      transform: none;
+      color: var(--text);
+    }
+
+    .tabs button.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .dot.line {
+      height: 3px;
+      width: 14px;
+      border-radius: 2px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .stat-list {
+      flex: 1;
+      min-width: 180px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .metrics-mini {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .mini-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .mini-box .k { font-size: 12px; color: var(--text-muted); }
+    .mini-box .v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+
+    .heatmap-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .heat-cell-legend {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: right;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--surface-soft);
+      position: sticky;
+      top: 0;
+    }
+
+    tbody tr:hover { background: var(--surface-soft); }
+
+    .table-scroll {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      max-width: 260px;
+    }
+
+    .cmd-bar {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">统</div>
+        <div>
+          <h1>小狼毫输入统计看板</h1>
+          <div class="meta">
+            <span id="updatedAt">数据加载中...</span>
+            <span class="badge">仅统计数值 · 不保存明文</span>
+            <span id="demoBadge" class="badge demo" style="display:none;">当前为演示预览数据</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="reloadData()">刷新数据</button>
+        <button id="demoBtn" onclick="toggleDemo()">演示预览</button>
+        <button onclick="exportCSV()">导出 CSV</button>
+        <button onclick="exportJSON()">导出 JSON</button>
+        <button onclick="toggleTheme()" id="themeBtn">切换暗色</button>
+      </div>
+    </header>
+
+    <div id="emptyBanner" class="empty-banner" style="display:none;">
+      <div>
+        <strong>尚无实际输入记录</strong>
+        <p>重新部署小狼毫并在任意窗口正常打字后，统计数据会自动写入 <code>stats_data.js</code>，点击右上角「刷新数据」即可查看；也可以先点「演示预览」体验完整图表效果。</p>
+      </div>
+      <button class="primary" onclick="toggleDemo()">查看演示效果</button>
+    </div>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="card">
+      <div class="section-head">
+        <div class="section-title">输入量与速率趋势</div>
+        <div class="tabs" id="trendTabs">
+          <button class="active" data-range="7d">近 7 天</button>
+          <button data-range="30d">近 30 天</button>
+          <button data-range="12w">按周（近12周）</button>
+          <button data-range="12m">按月（近12月）</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:var(--primary)"></span>输入字数</span>
+        <span class="legend-item"><span class="dot line" style="background:var(--accent)"></span>平均速率 (字/分)</span>
+        <span class="legend-item"><span class="dot line" style="background:var(--warn)"></span>峰值速率 (字/分)</span>
+      </div>
+      <div class="chart-wrap" id="trendChart"></div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">24 小时活跃时段分布</div>
+          <div class="tabs" id="hourTabs">
+            <button class="active" data-scope="all">全部</button>
+            <button data-scope="month">本月</button>
+            <button data-scope="week">本周</button>
+            <button data-scope="today">今日</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="hourChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">字符构成与输入效率</div>
+          <span style="font-size:12px;color:var(--text-muted);" id="efficiencyScope">历史累计</span>
+        </div>
+        <div class="donut-layout">
+          <div id="donutChart"></div>
+          <div class="stat-list" id="compositionList"></div>
+        </div>
+        <div class="metrics-mini" id="efficiencyMini"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <div class="section-head">
+        <div class="section-title">近一年输入热力图</div>
+        <div class="heatmap-legend">
+          <span>少</span>
+          <span class="heat-cell-legend" style="background:var(--heat-0)"></span>
+          <span class="heat-cell-legend" style="background:var(--heat-1)"></span>
+          <span class="heat-cell-legend" style="background:var(--heat-2)"></span>
+          <span class="heat-cell-legend" style="background:var(--heat-3)"></span>
+          <span class="heat-cell-legend" style="background:var(--heat-4)"></span>
+          <span>多</span>
+        </div>
+      </div>
+      <div class="heatmap-wrap" id="heatmapChart"></div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <div class="section-head">
+        <div class="section-title">每日输入明细</div>
+        <span style="font-size:12.5px;color:var(--text-muted);" id="tableCount">共 0 天</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>总字数</th>
+              <th>汉字</th>
+              <th>英数</th>
+              <th>标点/其他</th>
+              <th>上屏次数</th>
+              <th>有效时长</th>
+              <th>平均速率</th>
+              <th>峰值速率</th>
+              <th>平均码长</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="cmd-bar">
+      <strong>小狼毫候选框快捷指令：</strong>
+      <span><code>/tj</code> 或 <code>/stat</code> 总览</span>
+      <span><code>/tjr</code> 今日详情</span>
+      <span><code>/tjz</code> 本周与近7天</span>
+      <span><code>/tjy</code> 本月汇总</span>
+      <span><code>/tjs</code> 速率与码长</span>
+      <span><code>/tjall</code> 历史总计</span>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script src="stats_data.js"></script>
+  <script>
+    const state = {
+      trendRange: '7d',
+      hourScope: 'all',
+      demoMode: false,
+      theme: localStorage.getItem('rime_stats_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+    };
+
+    const tooltip = document.getElementById('tooltip');
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '切换亮色' : '切换暗色';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('rime_stats_theme', state.theme);
+      applyTheme();
+      renderAll();
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function dateKey(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function shiftDays(base, delta) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 12, 0, 0);
+      d.setDate(d.getDate() + delta);
+      return d;
+    }
+
+    function formatInt(n) {
+      return Math.round(n || 0).toLocaleString('zh-CN');
+    }
+
+    function formatDuration(sec) {
+      sec = sec || 0;
+      if (sec < 60) return `${Math.round(sec)}秒`;
+      if (sec < 3600) return `${(sec / 60).toFixed(1)}分`;
+      return `${(sec / 3600).toFixed(1)}小时`;
+    }
+
+    function calcCpm(chars, sec) {
+      if (!sec || sec < 1 || !chars) return 0;
+      return chars / (sec / 60);
+    }
+
+    function showTooltip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.opacity = '1';
+      const pad = 14;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      tooltip.style.opacity = '0';
+    }
+
+    function generateDemoData() {
+      const today = new Date();
+      const daily = {};
+      let seed = 42;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+      for (let i = 119; i >= 0; i--) {
+        const d = shiftDays(today, -i);
+        const dow = d.getDay();
+        if (i > 6 && rand() < (dow === 0 || dow === 6 ? 0.35 : 0.1)) continue;
+        const base = dow === 0 || dow === 6 ? 900 : 2100;
+        const chars = Math.max(180, Math.round(base * (0.45 + rand() * 1.15)));
+        const cn = Math.round(chars * (0.76 + rand() * 0.12));
+        const en = Math.round(chars * (0.08 + rand() * 0.08));
+        const punct = Math.max(0, chars - cn - en);
+        const commits = Math.max(20, Math.round(chars / (2.6 + rand() * 1.4)));
+        const avgCpm = 46 + rand() * 24;
+        const active_sec = +(chars / (avgCpm / 60)).toFixed(1);
+        const peak_cpm = +(avgCpm + 18 + rand() * 26).toFixed(1);
+        const keys = Math.round(chars * (2.5 + rand() * 0.6));
+        const hours = {};
+        let remain = chars;
+        const activeHours = [9, 10, 11, 14, 15, 16, 17, 20, 21, 22];
+        activeHours.forEach((h, idx) => {
+          const share = idx === activeHours.length - 1 ? remain : Math.round(remain * (0.08 + rand() * 0.22));
+          if (share > 0) {
+            hours[String(h)] = share;
+            remain -= share;
+          }
+        });
+        daily[dateKey(d)] = { chars, cn, en, punct, commits, keys, active_sec, peak_cpm, hours };
+      }
+      return {
+        version: 1,
+        updated_at: Math.floor(Date.now() / 1000),
+        updated_at_str: '演示模式（非真实数据）',
+        daily,
+      };
+    }
+
+    function getRawData() {
+      if (state.demoMode) return generateDemoData();
+      return window.RIME_STATS_DATA || { version: 1, updated_at: 0, updated_at_str: '未找到数据', daily: {} };
+    }
+
+    function aggregateDays(daily, keys) {
+      const agg = { chars: 0, cn: 0, en: 0, punct: 0, commits: 0, keys: 0, active_sec: 0, peak_cpm: 0, active_days: 0, best_chars: 0, best_date: '-' };
+      for (const k of keys) {
+        const d = daily[k];
+        if (!d) continue;
+        agg.chars += d.chars || 0;
+        agg.cn += d.cn || 0;
+        agg.en += d.en || 0;
+        agg.punct += d.punct || 0;
+        agg.commits += d.commits || 0;
+        agg.keys += d.keys || 0;
+        agg.active_sec += d.active_sec || 0;
+        if ((d.peak_cpm || 0) > agg.peak_cpm) agg.peak_cpm = d.peak_cpm || 0;
+        if ((d.chars || 0) > 0) {
+          agg.active_days += 1;
+          if ((d.chars || 0) > agg.best_chars) {
+            agg.best_chars = d.chars;
+            agg.best_date = k;
+          }
+        }
+      }
+      return agg;
+    }
+
+    function getWeekKeys(today) {
+      const dow = (today.getDay() + 6) % 7; // Monday=0 .. Sunday=6
+      const keys = [];
+      for (let i = 0; i <= dow; i++) keys.push(dateKey(shiftDays(today, -i)));
+      return keys;
+    }
+
+    function getMonthKeys(today, daily) {
+      const prefix = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-`;
+      return Object.keys(daily).filter(k => k.startsWith(prefix));
+    }
+
+    function computeStreak(today, daily) {
+      const todayKey = dateKey(today);
+      const start = (daily[todayKey] && daily[todayKey].chars > 0) ? 0 : 1;
+      let streak = 0;
+      for (let i = start; i < 3650; i++) {
+        const k = dateKey(shiftDays(today, -i));
+        if (daily[k] && daily[k].chars > 0) streak++;
+        else break;
+      }
+      return streak;
+    }
+
+    function renderKPIs(daily) {
+      const today = new Date();
+      const tKey = dateKey(today);
+      const yKey = dateKey(shiftDays(today, -1));
+      const allKeys = Object.keys(daily);
+
+      const td = aggregateDays(daily, [tKey]);
+      const yd = aggregateDays(daily, [yKey]);
+      const wk = aggregateDays(daily, getWeekKeys(today));
+      const mo = aggregateDays(daily, getMonthKeys(today, daily));
+      const al = aggregateDays(daily, allKeys);
+      const streak = computeStreak(today, daily);
+
+      let deltaHtml = '较昨日持平';
+      if (yd.chars > 0) {
+        const pct = ((td.chars - yd.chars) / yd.chars * 100).toFixed(0);
+        if (td.chars >= yd.chars) deltaHtml = `<span class="delta-up">↑ ${pct}%</span> 较昨日(${formatInt(yd.chars)})`;
+        else deltaHtml = `<span class="delta-down">↓ ${Math.abs(pct)}%</span> 较昨日(${formatInt(yd.chars)})`;
+      } else if (td.chars > 0) {
+        deltaHtml = `<span class="delta-up">今日已开打</span>`;
+      }
+
+      const tdCpm = calcCpm(td.chars, td.active_sec);
+      const wkCpm = calcCpm(wk.chars, wk.active_sec);
+      const moCpm = calcCpm(mo.chars, mo.active_sec);
+      const alCpm = calcCpm(al.chars, al.active_sec);
+
+      const cards = [
+        {
+          label: '今日输入量',
+          tag: tKey,
+          value: formatInt(td.chars),
+          unit: '字',
+          sub: `${deltaHtml} · 上屏 ${formatInt(td.commits)} 次`,
+        },
+        {
+          label: '本周输入量',
+          tag: `活跃 ${wk.active_days} 天`,
+          value: formatInt(wk.chars),
+          unit: '字',
+          sub: `日均 ${formatInt(wk.active_days ? wk.chars / wk.active_days : 0)} 字 · 均速 ${wkCpm.toFixed(1)} 字/分`,
+        },
+        {
+          label: '本月输入量',
+          tag: `活跃 ${mo.active_days} 天`,
+          value: formatInt(mo.chars),
+          unit: '字',
+          sub: `日均 ${formatInt(mo.active_days ? mo.chars / mo.active_days : 0)} 字 · 最高 ${formatInt(mo.best_chars)} 字`,
+        },
+        {
+          label: '今日输入速率',
+          tag: `历史峰值 ${al.peak_cpm.toFixed(1)}`,
+          value: tdCpm.toFixed(1),
+          unit: '字/分',
+          sub: `今日峰值 ${td.peak_cpm.toFixed(1)} · 历史均速 ${alCpm.toFixed(1)} 字/分`,
+        },
+        {
+          label: '历史累计总量',
+          tag: `连续打卡 ${streak} 天`,
+          value: formatInt(al.chars),
+          unit: '字',
+          sub: `累计 ${al.active_days} 天 · 有效时长 ${formatDuration(al.active_sec)}`,
+        },
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+        <div class="card">
+          <div class="kpi-label"><span>${c.label}</span><span>${c.tag}</span></div>
+          <div class="kpi-value">${c.value}<span class="kpi-unit">${c.unit}</span></div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function buildTrendSeries(daily, range) {
+      const today = new Date();
+      const items = [];
+      if (range === '7d' || range === '30d') {
+        const count = range === '7d' ? 7 : 30;
+        for (let i = count - 1; i >= 0; i--) {
+          const d = shiftDays(today, -i);
+          const k = dateKey(d);
+          const rec = daily[k] || {};
+          const chars = rec.chars || 0;
+          const sec = rec.active_sec || 0;
+          items.push({
+            label: `${d.getMonth() + 1}/${d.getDate()}`,
+            fullLabel: k,
+            chars,
+            commits: rec.commits || 0,
+            avgCpm: +calcCpm(chars, sec).toFixed(1),
+            peakCpm: +(rec.peak_cpm || 0).toFixed(1),
+          });
+        }
+      } else if (range === '12w') {
+        const dow = (today.getDay() + 6) % 7;
+        const thisMon = shiftDays(today, -dow);
+        for (let w = 11; w >= 0; w--) {
+          const mon = shiftDays(thisMon, -w * 7);
+          const sun = shiftDays(mon, 6);
+          const keys = [];
+          for (let j = 0; j < 7; j++) keys.push(dateKey(shiftDays(mon, j)));
+          const agg = aggregateDays(daily, keys);
+          items.push({
+            label: `${mon.getMonth() + 1}/${mon.getDate()}`,
+            fullLabel: `${dateKey(mon)} ~ ${dateKey(sun)}`,
+            chars: agg.chars,
+            commits: agg.commits,
+            avgCpm: +calcCpm(agg.chars, agg.active_sec).toFixed(1),
+            peakCpm: +agg.peak_cpm.toFixed(1),
+          });
+        }
+      } else if (range === '12m') {
+        for (let m = 11; m >= 0; m--) {
+          const d = new Date(today.getFullYear(), today.getMonth() - m, 1);
+          const prefix = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-`;
+          const keys = Object.keys(daily).filter(k => k.startsWith(prefix));
+          const agg = aggregateDays(daily, keys);
+          items.push({
+            label: `${d.getFullYear() % 100}/${pad2(d.getMonth() + 1)}`,
+            fullLabel: `${d.getFullYear()}年${d.getMonth() + 1}月`,
+            chars: agg.chars,
+            commits: agg.commits,
+            avgCpm: +calcCpm(agg.chars, agg.active_sec).toFixed(1),
+            peakCpm: +agg.peak_cpm.toFixed(1),
+          });
+        }
+      }
+      return items;
+    }
+
+    function renderTrendChart(daily) {
+      const series = buildTrendSeries(daily, state.trendRange);
+      const container = document.getElementById('trendChart');
+      const W = Math.max(760, container.clientWidth || 900);
+      const H = 290;
+      const pad = { top: 24, right: 56, bottom: 36, left: 58 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxChars = Math.max(100, ...series.map(s => s.chars)) * 1.15;
+      const maxSpeed = Math.max(60, ...series.map(s => Math.max(s.avgCpm, s.peakCpm))) * 1.15;
+
+      const step = plotW / series.length;
+      const barW = Math.max(8, Math.min(34, step * 0.56));
+
+      let gridSvg = '';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (plotH * i) / 4;
+        const cVal = Math.round(maxChars * (1 - i / 4));
+        const sVal = Math.round(maxSpeed * (1 - i / 4));
+        gridSvg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`;
+        gridSvg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11">${formatInt(cVal)}</text>`;
+        gridSvg += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="var(--text-muted)" font-size="11">${sVal}</text>`;
+      }
+
+      const avgPts = [];
+      const peakPts = [];
+      let barsSvg = '';
+      let labelsSvg = '';
+      let hoverSvg = '';
+      const labelEvery = series.length > 16 ? 3 : 1;
+
+      series.forEach((item, idx) => {
+        const cx = pad.left + step * idx + step / 2;
+        const barH = (item.chars / maxChars) * plotH;
+        const by = pad.top + plotH - barH;
+        barsSvg += `<rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${Math.max(0, barH)}" rx="4" fill="var(--primary)" opacity="0.82" />`;
+
+        const ay = pad.top + plotH - (item.avgCpm / maxSpeed) * plotH;
+        const py = pad.top + plotH - (item.peakCpm / maxSpeed) * plotH;
+        if (item.chars > 0) {
+          avgPts.push([cx, ay]);
+          peakPts.push([cx, py]);
+        }
+
+        if (idx % labelEvery === 0 || idx === series.length - 1) {
+          labelsSvg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${item.label}</text>`;
+        }
+
+        const tip = `<strong>${item.fullLabel}</strong><br/>输入字数：${formatInt(item.chars)} 字<br/>上屏次数：${formatInt(item.commits)} 次<br/>平均速率：${item.avgCpm} 字/分<br/>峰值速率：${item.peakCpm} 字/分`;
+        hoverSvg += `<rect x="${pad.left + step * idx}" y="${pad.top}" width="${step}" height="${plotH}" fill="transparent" style="cursor:pointer" data-tip="${encodeURIComponent(tip)}" />`;
+      });
+
+      const toPath = pts => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const avgPath = avgPts.length > 1 ? `<path d="${toPath(avgPts)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" />` : '';
+      const peakPath = peakPts.length > 1 ? `<path d="${toPath(peakPts)}" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round" />` : '';
+      const avgDots = avgPts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="var(--accent)" />`).join('');
+      const peakDots = peakPts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.8" fill="var(--warn)" />`).join('');
+
+      container.innerHTML = `
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+          ${gridSvg}
+          <text x="${pad.left}" y="13" fill="var(--text-muted)" font-size="11">字数</text>
+          <text x="${W - pad.right}" y="13" text-anchor="end" fill="var(--text-muted)" font-size="11">字/分</text>
+          ${barsSvg}
+          ${peakPath}
+          ${avgPath}
+          ${peakDots}
+          ${avgDots}
+          ${labelsSvg}
+          ${hoverSvg}
+        </svg>
+      `;
+
+      container.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mousemove', e => showTooltip(e, decodeURIComponent(el.dataset.tip)));
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    function renderHourChart(daily) {
+      const today = new Date();
+      let keys = Object.keys(daily);
+      if (state.hourScope === 'today') keys = [dateKey(today)];
+      else if (state.hourScope === 'week') keys = getWeekKeys(today);
+      else if (state.hourScope === 'month') keys = getMonthKeys(today, daily);
+
+      const hours = new Array(24).fill(0);
+      for (const k of keys) {
+        const rec = daily[k];
+        if (!rec || !rec.hours) continue;
+        for (const [h, cnt] of Object.entries(rec.hours)) {
+          const hi = parseInt(h, 10);
+          if (hi >= 0 && hi <= 23) hours[hi] += cnt || 0;
+        }
+      }
+
+      const container = document.getElementById('hourChart');
+      const W = Math.max(460, container.clientWidth || 560);
+      const H = 220;
+      const pad = { top: 18, right: 16, bottom: 30, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const maxVal = Math.max(50, ...hours) * 1.15;
+      const step = plotW / 24;
+      const barW = Math.max(6, step * 0.64);
+
+      let svg = '';
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (plotH * i) / 3;
+        const v = Math.round(maxVal * (1 - i / 3));
+        svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`;
+        svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11">${formatInt(v)}</text>`;
+      }
+
+      hours.forEach((val, h) => {
+        const cx = pad.left + step * h + step / 2;
+        const bh = (val / maxVal) * plotH;
+        const by = pad.top + plotH - bh;
+        const color = val > 0 && val === Math.max(...hours) ? 'var(--accent)' : 'var(--primary)';
+        svg += `<rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${Math.max(0, bh)}" rx="3" fill="${color}" opacity="0.86" />`;
+        if (h % 3 === 0) {
+          svg += `<text x="${cx}" y="${H - 10}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${pad2(h)}时</text>`;
+        }
+        const tip = `<strong>${pad2(h)}:00 - ${pad2(h)}:59</strong><br/>累计输入：${formatInt(val)} 字`;
+        svg += `<rect x="${pad.left + step * h}" y="${pad.top}" width="${step}" height="${plotH}" fill="transparent" style="cursor:pointer" data-tip="${encodeURIComponent(tip)}" />`;
+      });
+
+      container.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+      container.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mousemove', e => showTooltip(e, decodeURIComponent(el.dataset.tip)));
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    function renderEfficiency(daily) {
+      const al = aggregateDays(daily, Object.keys(daily));
+      const total = Math.max(1, al.cn + al.en + al.punct);
+      const segs = [
+        { name: '中文汉字', val: al.cn, color: 'var(--primary)' },
+        { name: '英文/数字', val: al.en, color: 'var(--accent)' },
+        { name: '标点/符号', val: al.punct, color: 'var(--purple)' },
+      ];
+
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+      const arcs = segs.map(s => {
+        const len = (s.val / total) * circ;
+        const dash = `${len.toFixed(2)} ${(circ - len).toFixed(2)}`;
+        const res = `<circle cx="68" cy="68" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 68 68)" />`;
+        offset += len;
+        return res;
+      }).join('');
+
+      document.getElementById('donutChart').innerHTML = `
+        <svg width="136" height="136" viewBox="0 0 136 136">
+          <circle cx="68" cy="68" r="${r}" fill="none" stroke="var(--border)" stroke-width="18" />
+          ${al.chars > 0 ? arcs : ''}
+          <text x="68" y="64" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">${al.chars > 0 ? ((al.cn / total) * 100).toFixed(0) + '%' : '0%'}</text>
+          <text x="68" y="81" text-anchor="middle" fill="var(--text-muted)" font-size="11">汉字占比</text>
+        </svg>
+      `;
+
+      document.getElementById('compositionList').innerHTML = segs.map(s => `
+        <div class="stat-row">
+          <span class="legend-item"><span class="dot" style="background:${s.color}"></span>${s.name}</span>
+          <strong>${formatInt(s.val)} <span style="color:var(--text-muted);font-weight:400">(${al.chars > 0 ? ((s.val / total) * 100).toFixed(1) : '0.0'}%)</span></strong>
+        </div>
+      `).join('');
+
+      const codeLen = al.chars > 0 ? (al.keys / al.chars).toFixed(2) : '0.00';
+      const kpm = al.active_sec >= 1 ? (al.keys / (al.active_sec / 60)).toFixed(1) : '0.0';
+      const perCommit = al.commits > 0 ? (al.chars / al.commits).toFixed(1) : '0.0';
+
+      document.getElementById('efficiencyMini').innerHTML = `
+        <div class="mini-box"><div class="k">平均码长</div><div class="v">${codeLen} <span style="font-size:12px;font-weight:400;color:var(--text-muted)">键/字</span></div></div>
+        <div class="mini-box"><div class="k">击键速率</div><div class="v">${kpm} <span style="font-size:12px;font-weight:400;color:var(--text-muted)">键/分</span></div></div>
+        <div class="mini-box"><div class="k">单次上屏均值</div><div class="v">${perCommit} <span style="font-size:12px;font-weight:400;color:var(--text-muted)">字/次</span></div></div>
+        <div class="mini-box"><div class="k">单日最高纪录</div><div class="v">${formatInt(al.best_chars)} <span style="font-size:12px;font-weight:400;color:var(--text-muted)">${al.best_date}</span></div></div>
+      `;
+    }
+
+    function renderHeatmap(daily) {
+      const today = new Date();
+      const dow = (today.getDay() + 6) % 7; // Mon=0..Sun=6
+      const endSun = shiftDays(today, 6 - dow);
+      const weeks = 52;
+      const startMon = shiftDays(endSun, -(weeks * 7 - 1));
+
+      const values = Object.values(daily).map(d => d.chars || 0).filter(v => v > 0).sort((a, b) => a - b);
+      const q = p => values.length ? values[Math.min(values.length - 1, Math.floor(values.length * p))] : 0;
+      const t1 = Math.max(1, q(0.25));
+      const t2 = Math.max(t1 + 1, q(0.5));
+      const t3 = Math.max(t2 + 1, q(0.8));
+
+      const cell = 13, gap = 3, step = cell + gap;
+      const leftPad = 28, topPad = 20;
+      const W = leftPad + weeks * step + 6;
+      const H = topPad + 7 * step + 6;
+
+      const dayLabels = ['一', '', '三', '', '五', '', '日'];
+      let svg = dayLabels.map((lbl, r) => lbl ? `<text x="16" y="${topPad + r * step + 10}" text-anchor="end" fill="var(--text-muted)" font-size="10">${lbl}</text>` : '').join('');
+
+      let lastMonth = -1;
+      for (let w = 0; w < weeks; w++) {
+        const colFirst = shiftDays(startMon, w * 7);
+        if (colFirst.getMonth() !== lastMonth) {
+          lastMonth = colFirst.getMonth();
+          svg += `<text x="${leftPad + w * step}" y="12" fill="var(--text-muted)" font-size="10">${colFirst.getMonth() + 1}月</text>`;
+        }
+        for (let r = 0; r < 7; r++) {
+          const d = shiftDays(startMon, w * 7 + r);
+          if (d > today) continue;
+          const k = dateKey(d);
+          const rec = daily[k];
+          const c = rec ? (rec.chars || 0) : 0;
+          let level = 0;
+          if (c >= t3) level = 4;
+          else if (c >= t2) level = 3;
+          else if (c >= t1) level = 2;
+          else if (c > 0) level = 1;
+
+          const sp = rec ? calcCpm(rec.chars, rec.active_sec).toFixed(1) : '0.0';
+          const tip = `<strong>${k}</strong><br/>输入：${formatInt(c)} 字<br/>均速：${sp} 字/分`;
+          svg += `<rect x="${leftPad + w * step}" y="${topPad + r * step}" width="${cell}" height="${cell}" rx="3" fill="var(--heat-${level})" style="cursor:pointer" data-tip="${encodeURIComponent(tip)}" />`;
+        }
+      }
+
+      const wrap = document.getElementById('heatmapChart');
+      wrap.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+      wrap.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mousemove', e => showTooltip(e, decodeURIComponent(el.dataset.tip)));
+        el.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    function renderTable(daily) {
+      const keys = Object.keys(daily).sort().reverse();
+      document.getElementById('tableCount').textContent = `共 ${keys.length} 天`;
+      const tbody = document.getElementById('dailyTableBody');
+      if (!keys.length) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:26px;">暂无记录</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = keys.map(k => {
+        const d = daily[k];
+        const cpm = calcCpm(d.chars, d.active_sec).toFixed(1);
+        const codeLen = d.chars > 0 ? (d.keys / d.chars).toFixed(2) : '0.00';
+        return `
+          <tr>
+            <td><strong>${k}</strong></td>
+            <td><strong>${formatInt(d.chars)}</strong></td>
+            <td>${formatInt(d.cn)}</td>
+            <td>${formatInt(d.en)}</td>
+            <td>${formatInt(d.punct)}</td>
+            <td>${formatInt(d.commits)}</td>
+            <td>${formatDuration(d.active_sec)}</td>
+            <td>${cpm} 字/分</td>
+            <td>${(d.peak_cpm || 0).toFixed(1)} 字/分</td>
+            <td>${codeLen}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const raw = getRawData();
+      const daily = raw.daily || {};
+      const hasRealData = Object.keys((window.RIME_STATS_DATA && window.RIME_STATS_DATA.daily) || {}).length > 0;
+
+      document.getElementById('updatedAt').textContent = `最后更新：${raw.updated_at_str || '-'}`;
+      document.getElementById('demoBadge').style.display = state.demoMode ? 'inline-flex' : 'none';
+      document.getElementById('demoBtn').classList.toggle('active', state.demoMode);
+      document.getElementById('demoBtn').textContent = state.demoMode ? '退出演示' : '演示预览';
+      document.getElementById('emptyBanner').style.display = (!hasRealData && !state.demoMode) ? 'flex' : 'none';
+
+      renderKPIs(daily);
+      renderTrendChart(daily);
+      renderHourChart(daily);
+      renderEfficiency(daily);
+      renderHeatmap(daily);
+      renderTable(daily);
+    }
+
+    function toggleDemo() {
+      state.demoMode = !state.demoMode;
+      renderAll();
+    }
+
+    function reloadData() {
+      const old = document.getElementById('dynamicStatsScript');
+      if (old) old.remove();
+      const s = document.createElement('script');
+      s.id = 'dynamicStatsScript';
+      s.src = 'stats_data.js?t=' + Date.now();
+      s.onload = () => {
+        state.demoMode = false;
+        renderAll();
+      };
+      s.onerror = () => location.reload();
+      document.body.appendChild(s);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function exportJSON() {
+      const raw = getRawData();
+      downloadFile(`rime_input_stats_${dateKey(new Date())}.json`, JSON.stringify(raw, null, 2), 'application/json');
+    }
+
+    function exportCSV() {
+      const daily = getRawData().daily || {};
+      const keys = Object.keys(daily).sort();
+      const rows = ['日期,总字数,汉字,英数,标点及其他,上屏次数,按键估算,有效时长(秒),平均速率(字/分),峰值速率(字/分),平均码长'];
+      for (const k of keys) {
+        const d = daily[k];
+        const cpm = calcCpm(d.chars, d.active_sec).toFixed(1);
+        const cl = d.chars > 0 ? (d.keys / d.chars).toFixed(2) : '0.00';
+        rows.push([k, d.chars || 0, d.cn || 0, d.en || 0, d.punct || 0, d.commits || 0, d.keys || 0, (d.active_sec || 0).toFixed(2), cpm, (d.peak_cpm || 0).toFixed(1), cl].join(','));
+      }
+      downloadFile(`rime_input_stats_${dateKey(new Date())}.csv`, '\uFEFF' + rows.join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    document.getElementById('trendTabs').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-range]');
+      if (!btn) return;
+      state.trendRange = btn.dataset.range;
+      document.querySelectorAll('#trendTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      renderTrendChart(getRawData().daily || {});
+    });
+
+    document.getElementById('hourTabs').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-scope]');
+      if (!btn) return;
+      state.hourScope = btn.dataset.scope;
+      document.querySelectorAll('#hourTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      renderHourChart(getRawData().daily || {});
+    });
+
+    window.addEventListener('resize', () => {
+      const daily = getRawData().daily || {};
+      renderTrendChart(daily);
+      renderHourChart(daily);
+    });
+
+    applyTheme();
+    renderAll();
+  </script>
+</body>
+</html>

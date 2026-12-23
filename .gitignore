@@ -1,0 +1,6 @@
+stats/stats_store.lua
+*.bak
+*.bak.*
+*.zip
+.DS_Store
+Thumbs.db

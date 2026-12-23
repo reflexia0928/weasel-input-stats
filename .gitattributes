@@ -1,0 +1,7 @@
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.lua text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.md text eol=lf
